@@ -1,5 +1,6 @@
 - git eingerichtet
 - PostgreSQL Version 18.6 lokal installiert, über pgAdmin 4 ausleihe_db für ausleihe_user erstellt
+  - 
 - postgres admin zugang:  & "D:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres (\l, \du, \q für quit)
 - Python 3.14.7 lokal installiert mit pip 26.2.1
 - Visual Studio Code 1.138.0 lokal installiert (Erweiterungen Python, Pylance, Markdown All in One), mit github synchronisiert
@@ -83,8 +84,9 @@
       - source venv/bin/activate 
       - pip install -r backend/requirements.txt
     - FALLS FRONTEND VUE DATEIEN GEÄNDERT WURDEN:
-      - npm install
-      - npm run build
+      - (npm install)
+      - npm run build   (dist/-Ordner wird mit aktuellen Vue-Code aktualisiert)
+      - **npm run dev** (start der frontend)
     - die .env datei erstellen im backend
     - ip a  (um ip adresse auf server zu sehen) 
     - Nginx für reverse proxy:
@@ -93,15 +95,26 @@
       - sudo rm /etc/nginx/sites-enabled/default
       - sudo nano /etc/nginx/sites-available/ausleihe.conf   (um Konfigurationsdatei zu erstellen)
       - sudo ln -s /etc/nginx/sites-available/ausleihe.conf /etc/nginx/sites-enabled/
-      - sudo systemctl reload nginx
       - sudo nano /etc/systemd/system/ausleihe-backend.service   (um Service-Datei für Systemd zu erstellen)
-      - sudo systemctl daemon-reload
-      - sudo systemctl enable ausleihe-backend
-      - sudo systemctl start ausleihe-backend
-      - sudo systemctl restart ausleihe-backend (FALLS BACKEND CODE GEÄNDERT WURDE)
-      - sudo systemctl status ausleihe-backend   (Status überprüfen)
-      - sudo journalctl -u ausleihe-backend.service -f    (backend-logs in echtzeit ansehen)
+      - systemd Service starten- automatischer backend start
+        - sudo systemctl daemon-reload 
+        - sudo systemctl enable ausleihe-backend
+        - sudo systemctl start ausleihe-backend
+        - **sudo systemctl restart ausleihe-backend** (FALLS BACKEND CODE GEÄNDERT WURDE)
+        - sudo systemctl status ausleihe-backend   (Status überprüfen)
+        - sudo journalctl -u ausleihe-backend.service -f    (backend-logs in echtzeit ansehen)
+      - prüfen ob nginx läuft:
+        - sudo systemctl status nginx
+        - sudo nginx -t (syntax testen)
+        - sudo systemctl reload nginx (bei geänderter konfiguration)
+        - sudo systemctl start nginx (falls gestoppt)
+        - sudo systemctl restart nginx (nginx gestoppt und neu gestartet)
+      - https zulassen
+        - sudo mkdir -p /etc/nginx/ssl
+        - sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/nginx/ssl/nginx.key -out /etc/nginx/ssl/nginx.crt
+        - 
       - python init_db.py
+    - npm install @vitejs/plugin-basic-ssl --save-dev    im frontend ordner um https möglich zu machen 
+    - vite.config.js mit plugin anpassen
     - für lokales testen .env.development (VITE_API_BASE_URL=http://localhost:8000) und .env.production (VITE_API_BASE_URL=/api) eingerichtet
     - passwortproblematik mit utf-8 geklärt
-  

@@ -23,20 +23,34 @@ app = FastAPI(
     title= "Bücher Ausleihe API",
     description= "API für das QR-basierte Ausleihsystem von Kisten mit Büchersätzen an Schulen",
     root_path= "/api",  # Alle Endpunkte werden unter /api/ verfügbar sein
-    version= "1.0.0"
+    version= "1.0.0",
+    docs_url= None,  # Swagger UI
+    redoc_url= None  # ReDoc
 )
 
-# allow requests from Vue.js Frontend; allow origin for local development and production
+#todo: CORS für die Frontend-Entwicklung zulassen, aber in Produktion nur die konkrete Domain des Raspberry Pi erlauben
 origins = [
     "http://localhost:5173",  # Standard Vite Dev-Server
     "http://localhost:3000",
     "http://127.0.0.1:5173",
 ]
+
+# Erlaube Zugriffe nur von der konkreten Domain / IP des Raspberry Pi
+# In .env konfigurierbar oder als feste Liste
+#origins= [
+#     # Wenn der Pi eine feste IP im Schul-WLAN hat (z. B. 192.168.1.100):
+#     "https://192.168.1.100",
+#     "http://192.168.1.100",
+#     # Falls der Pi über Hostnamen erreichbar ist (z. B. buecherkiste.local):
+#     "https://buecherkiste.local",
+#     "http://buecherkiste.local",
+# ]
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
 

@@ -93,6 +93,8 @@ def update_kiste(db: Session, kiste_id: int, data: schemas.KisteUpdate):
         db_kiste.titel = data.titel
     if data.kategorie is not None:
         db_kiste.kategorie = data.kategorie
+    if data.is_inaktiv is not None:
+        db_kiste.is_inaktiv = data.is_inaktiv
     if data.qr_code_id is not None and data.qr_code_id != db_kiste.qr_code_id:
         # Prüfen, ob neue QR-ID nicht bereits existiert
         existing = get_kiste_by_qr_code(db, data.qr_code_id)

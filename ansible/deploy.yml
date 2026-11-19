@@ -1,0 +1,102 @@
+---
+- name: Bücher-Ausleihe auf Zielserver deployen
+  hosts: ausleihe_server
+  become: true # Führt die Aufgaben als Root/Sudo aus
+
+  vars:
+    app_dir: "/opt/buecher_ausleihe"
+    app_user: "milan" # Linux-User auf dem Zielserver
+
+  tasks:
+    - name: 1. System-Pakete aktualisieren und Abhängigkeiten installieren
+      apt:
+        name:
+          - nginx
+          - git
+          - python3
+          - python3-pip
+          - python3-venv
+          - libpq-dev
+        state: present
+        update_cache: yes
+
+    - name: 2. Applikationsverzeichnis erstellen
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        mode: '0755'
+
+    - name: 3. Git-Repository klonen oder aktualisieren
+      git:
+        repo: 'https://github.com/milan-moellenberg/Buecher_Ausleihe.git'
+        dest: "{{ app_dir }}"
+        version: "main"
+        force: yes
+      become_user: "{{ app_user }}"
+
+    - name: 4. Python Virtual Environment erstellen
+      command: python3 -m venv venv
+      args:
+        chdir: "{{ app_dir }}/backend"
+        creates: "{{ app_dir }}/backend/venv"
+      become_user: "{{ app_user }}"
+
+    - name: 5. Python-Abhängigkeiten via pip installieren
+      pip:
+        requirements: "{{ app_dir }}/backend/requirements.txt"
+        virtualenv: "{{ app_dir }}/backend/venv"
+      become_user: "{{ app_user }}"
+
+    - name: 6. Systemd-Dienst für FastAPI einrichten
+      copy:
+        dest: /etc/systemd/system/buecherkiste.service
+        content: |
+          [Unit]
+          Description=Bücherkiste FastAPI Backend
+          After=network.target postgresql.service
+
+          [Service]
+          User={{ app_user }}
+          WorkingDirectory={{ app_dir }}/backend
+          ExecStart={{ app_dir }}/backend/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+          Restart=always
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Systemd neu laden und Dienst starten
+
+    - name: 7. Frontend bauen (Node.js/npm erforderlich oder lokal bauen)
+      # Alternativ: Vue-Dist vorher lokal bauen und per Ansible hochladen. 
+      # Hier wird angenommen, Node ist auf dem Server installiert:
+      npm:
+        path: "{{ app_dir }}/frontend"
+        state: present
+      become_user: "{{ app_user }}"
+
+    - name: 8. Nginx Konfiguration hinterlegen
+      template:
+        src: ./templates/nginx.conf.j2  # Meine Nginx Konfigurationsvorlage
+        dest: /etc/nginx/sites-available/buecher_ausleihe
+      notify: Nginx neu starten
+
+    - name: 9. Nginx Site aktivieren
+      file:
+        src: /etc/nginx/sites-available/buecher_ausleihe
+        dest: /etc/nginx/sites-enabled/buecher_ausleihe
+        state: link
+      notify: Nginx neu starten
+
+  handlers:
+    - name: Systemd neu laden und Dienst starten
+      systemd:
+        daemon_reload: yes
+        name: buecherkiste
+        state: restarted
+        enabled: yes
+
+    - name: Nginx neu starten
+      service:
+        name: nginx
+        state: restarted

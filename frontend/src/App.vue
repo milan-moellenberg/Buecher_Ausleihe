@@ -38,7 +38,7 @@
               <Select 
                 id="kiste-select"
                 v-model="ausgewaehlteKisteQr" 
-                :options="kisten" 
+                :options="aktiveKisten" 
                 optionLabel="titel" 
                 optionValue="qr_code_id" 
                 placeholder="Kiste aus Liste wählen..." 
@@ -174,7 +174,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { Html5Qrcode } from 'html5-qrcode'
 import api from './api.js'
 
@@ -213,6 +213,9 @@ const ausleihUserId = ref(null)
 const rueckgabeUserId = ref(null)
 const schulPasswort = ref('')
 
+const aktiveKisten = computed(() => {
+  return kisten.value.filter(k => !k.is_inaktiv)
+})
 // Initialisierung beim Laden der Seite
 onMounted(async () => {
   await ladeBasisDaten()
@@ -247,13 +250,26 @@ async function toggleAdminView() {
 }
 
 // Kiste anhand der QR-ID abrufen und Status prüfen
+// Kiste anhand der QR-ID abrufen und Status prüfen
 async function waehleKisteAus(qrCodeId) {
   try {
     const res = await api.getKisteByQrCode(qrCodeId)
-    aktuelleKiste.value = res.data
-    
-    // Prüfen, ob für diese Kiste eine aktive Ausleihe vorliegt
-    aktuelleAusleihe.value = res.data.aktive_ausleihe
+    const kiste = res.data
+
+    // Prüfung: Ist die Kiste inaktiv?
+    if (kiste.is_inaktiv) {
+      alert(`Diese Kiste ("${kiste.titel}") ist inaktiv. Bitte aktiviere sie zuerst wieder im Admin-Bereich.`)
+      
+      // Zustände zurücksetzen, damit die Kiste nicht geladen/angezeigt wird
+      aktuelleKiste.value = null
+      ausgewaehlteKisteQr.value = null
+      aktuelleAusleihe.value = null
+      return
+    }
+
+    // Normaler Ablauf bei aktiver Kiste
+    aktuelleKiste.value = kiste
+    aktuelleAusleihe.value = kiste.aktive_ausleihe
   } catch (err) {
     alert('Kiste konnte nicht gefunden werden!')
   }
@@ -371,6 +387,10 @@ function formatDatum(isoString) {
   if (!isoString) return ''
   return new Date(isoString).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 }
+
+
+
+
 </script>
 
 <style scoped>

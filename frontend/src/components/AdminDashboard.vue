@@ -91,8 +91,8 @@
               <Column header="Status">
                 <template #body="slotProps">
                   <Tag 
-                    :severity="slotProps.data.isAusgeliehen ? 'warn' : 'success'" 
-                    :value="slotProps.data.isAusgeliehen ? 'Ausgeliehen' : 'Verfügbar'" 
+                    :severity="slotProps.data.statusSeverity" 
+                    :value="slotProps.data.statusText" 
                   />
                 </template>
               </Column>
@@ -286,6 +286,20 @@
           <label>Beschreibung</label>
           <Textarea v-model="editKisteData.beschreibung" maxlength="200" rows="3" placeholder="Optionale Anmerkungen..." />
         </div>
+        <div class="field">
+          <label>Status</label>
+          <Select 
+            v-model="editKisteData.statusSelect" 
+            :options="[
+              { label: 'Aktiv (Verfügbar/Ausleihbar)', value: false },
+              { label: 'Inaktiv (Ausgeblendet)', value: true }
+            ]" 
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Status wählen" 
+            class="full-width"
+          />
+        </div>
       </div>
       <template #footer>
         <Button label="Abbrechen" severity="secondary" @click="showEditKisteDialog = false" />
@@ -421,13 +435,34 @@ async function refreshData(keepSelection = false) {
 }
 
 const kistenWithStatus = computed(() => {
-  return kisten.value.map(k => {
+  const mapped = kisten.value.map(k => {
     const activeLoan = ausleihen.value.find(a => a.kiste_id === k.id && a.status === 'ausgeliehen')
+    
+    let statusText = 'Verfügbar'
+    let statusSeverity = 'success'
+    let statusPriority = 1
+
+    if (k.is_inaktiv) {
+      statusText = 'Inaktiv'
+      statusSeverity = 'secondary'
+      statusPriority = 3
+    } else if (activeLoan) {
+      statusText = 'Ausgeliehen'
+      statusSeverity = 'warn'
+      statusPriority = 2
+    }
+
     return {
       ...k,
-      isAusgeliehen: !!activeLoan
+      isAusgeliehen: !!activeLoan,
+      statusText,
+      statusSeverity,
+      statusPriority
     }
   })
+
+  // Sortierung: 1. Verfügbar -> 2. Ausgeliehen -> 3. Inaktiv (ganz am Ende)
+  return mapped.sort((a, b) => a.statusPriority - b.statusPriority)
 })
 
 function getKistenHistorie(kisteId) {
@@ -503,26 +538,32 @@ function openEditKiste(kiste) {
     original_qr_code_id: kiste.qr_code_id,
     titel: kiste.titel, 
     kategorie: kiste.kategorie || '', 
-    beschreibung: kiste.beschreibung || '' 
+    beschreibung: kiste.beschreibung || '',
+    statusSelect: !!kiste.is_inaktiv
   }
   showEditKisteDialog.value = true
 }
 
 async function saveKisteEdit() {
   try {
+    const payload = {
+      titel: editKisteData.value.titel,
+      kategorie: editKisteData.value.kategorie,
+      beschreibung: editKisteData.value.beschreibung,
+      qr_code_id: editKisteData.value.qr_code_id,
+      is_inaktiv: editKisteData.value.statusSelect
+    }
+
     const isQrChanged = editKisteData.value.qr_code_id !== editKisteData.value.original_qr_code_id
-    const updated = await api.updateKiste(editKisteData.value.id, editKisteData.value, activeAdminPassword.value)
+    const updated = await api.updateKiste(editKisteData.value.id, payload, activeAdminPassword.value)
     
     showEditKisteDialog.value = false
     await refreshData()
     emit('data-updated')
 
-    // Falls die QR-ID geändert wurde, Nachfrage zum Drucken stellen
     if (isQrChanged) {
       updatedKisteForPrint.value = updated.data
       showQrChangedPrintDialog.value = true
-    } else {
-      alert('Kiste wurde erfolgreich aktualisiert!')
     }
   } catch (err) {
     alert('Fehler beim Aktualisieren der Kiste: ' + (err.response?.data?.detail || err.message))

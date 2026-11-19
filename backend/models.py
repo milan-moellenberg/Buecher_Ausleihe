@@ -2,7 +2,7 @@
 
 import enum
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Enum, func
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, ForeignKey, Enum, func
 from sqlalchemy.orm import relationship
 from database import Base
 
@@ -30,6 +30,7 @@ class Kiste(Base):
     titel = Column(String(150), nullable=False)
     kategorie = Column(String(100), nullable=True)
     beschreibung = Column(String(200), nullable=True)
+    is_inaktiv = Column(Boolean, default=False)
 
     ausleihen = relationship("Ausleihe", back_populates="kiste")
 

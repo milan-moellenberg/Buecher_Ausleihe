@@ -5,12 +5,15 @@ __pycache__/
 
 # Node.js
 node_modules/
+dist/
 
 # Umgebungsvariablen & Passwörter
 .env
 SENSIBEL.txt
+
 # Datenbanken lokal
 *.db
+
 
 Ausleihe_roadmap.txt
 nginx_conf.pl

@@ -55,13 +55,17 @@ class KisteBase(BaseModel):
 class KisteCreate(KisteBase):
     pass
 
-class KisteUpdate(KisteBase):
+class KisteUpdate(BaseModel):
     titel: Optional[str] = None
+    kategorie: Optional[str] = None
+    beschreibung: Optional[str] = None
     qr_code_id: Optional[str] = None
+    is_inaktiv: Optional[bool] = None
 
 class KisteResponse(KisteBase):
     id: int
     qr_code_id: str
+    is_inaktiv: bool = False
     aktive_ausleihe: Optional[AusleiheResponse] = None
     
     model_config = ConfigDict(from_attributes=True)
