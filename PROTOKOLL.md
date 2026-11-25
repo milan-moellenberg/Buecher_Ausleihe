@@ -71,14 +71,14 @@
       - sudo apt install -y git curl build-essential software-properties-common
     - sudo apt install -y postgresql postgresql-contrib libpq-dev
     - sudo -u postgres psql    in die postgreSQL shell wechseln
-    - CREATE USER ausleihe_user WITH PASSWORD 'dein_db_passwort';
+    - CREATE USER ausleihe_user WITH PASSWORD 'mein_db_passwort';
     - CREATE DATABASE ausleihe_db OWNER ausleihe_user;
     - GRANT ALL PRIVILEGES ON DATABASE ausleihe_db TO ausleihe_user;
     - \q   quit postgreSQL shell
     - test mit: psql -U ausleihe_user -d ausleihe_db -h localhost
     - sudo apt install -y python3-venv python3-pip nodejs npm
-    - git clone DEINE_GIT_REPOSITORY_URL
-    - cd DEIN_PROJEKT_ORDNERNAME/backend
+    - git clone MEINE_GIT_REPOSITORY_URL
+    - cd MEIN_PROJEKT_ORDNERNAME/backend
     - python3 -m venv venv
     - FALLS PYTHON PAKETE GEÄNDERT WURDEN:
       - source venv/bin/activate 
@@ -116,5 +116,13 @@
       - python init_db.py
     - npm install @vitejs/plugin-basic-ssl --save-dev    im frontend ordner um https möglich zu machen 
     - vite.config.js mit plugin anpassen
-    - für lokales testen .env.development (VITE_API_BASE_URL=http://localhost:8000) und .env.production (VITE_API_BASE_URL=/api) eingerichtet
-    - passwortproblematik mit utf-8 geklärt
+  
+- für lokales testen .env.development (VITE_API_BASE_URL=http://localhost:8000) und .env.production (VITE_API_BASE_URL=/api) eingerichtet
+- passwortproblematik mit utf-8 geklärt
+- Ordnerstruktur angepasst um das projekt für das ansible playbook vorzubereiten
+  - ansible ordner mit 
+    - templates ausleihe-backend.service.j2 für backend und ausleihe.conf.j2 für frontend
+    - deploy.jml
+    - hosts.ini
+- requirements verschlankt
+- checkliste für deployment erstellt

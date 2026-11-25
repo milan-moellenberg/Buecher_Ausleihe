@@ -1,14 +1,14 @@
 ---
 - name: Bücher-Ausleihe auf Zielserver deployen
   hosts: ausleihe_server
-  become: true # Führt die Aufgaben als Root/Sudo aus
+  become: true
 
   vars:
     app_dir: "/opt/buecher_ausleihe"
-    app_user: "milan" # Linux-User auf dem Zielserver
+    app_user: "milan"
 
   tasks:
-    - name: 1. System-Pakete aktualisieren und Abhängigkeiten installieren
+    - name: 1. System-Pakete installieren
       apt:
         name:
           - nginx
@@ -16,7 +16,10 @@
           - python3
           - python3-pip
           - python3-venv
+          - postgresql
           - libpq-dev
+          - nodejs
+          - npm
         state: present
         update_cache: yes
 
@@ -43,56 +46,96 @@
         creates: "{{ app_dir }}/backend/venv"
       become_user: "{{ app_user }}"
 
-    - name: 5. Python-Abhängigkeiten via pip installieren
+    - name: 5a. Python-Abhängigkeiten installieren
       pip:
         requirements: "{{ app_dir }}/backend/requirements.txt"
         virtualenv: "{{ app_dir }}/backend/venv"
       become_user: "{{ app_user }}"
 
-    - name: 6. Systemd-Dienst für FastAPI einrichten
-      copy:
-        dest: /etc/systemd/system/buecherkiste.service
-        content: |
-          [Unit]
-          Description=Bücherkiste FastAPI Backend
-          After=network.target postgresql.service
-
-          [Service]
-          User={{ app_user }}
-          WorkingDirectory={{ app_dir }}/backend
-          ExecStart={{ app_dir }}/backend/venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
-          Restart=always
-
-          [Install]
-          WantedBy=multi-user.target
-      notify: Systemd neu laden und Dienst starten
-
-    - name: 7. Frontend bauen (Node.js/npm erforderlich oder lokal bauen)
-      # Alternativ: Vue-Dist vorher lokal bauen und per Ansible hochladen. 
-      # Hier wird angenommen, Node ist auf dem Server installiert:
-      npm:
-        path: "{{ app_dir }}/frontend"
-        state: present
+    - name: 5. Python-Abhängigkeiten installieren
+      pip:
+        requirements: "{{ app_dir }}/backend/requirements.txt"
+        virtualenv: "{{ app_dir }}/backend/venv"
       become_user: "{{ app_user }}"
 
-    - name: 8. Nginx Konfiguration hinterlegen
+    - name: 5b. Prüfen, ob .env im Backend existiert
+      stat:
+        path: "{{ app_dir }}/backend/.env"
+      register: backend_env_file
+
+    - name: 5c. Prüfen, ob PostgreSQL bereit ist
+      command: pg_isready
+      register: pg_ready
+      failed_when: false
+      changed_when: false
+
+    - name: 5d. Datenbanktabellen initialisieren (init_db.py)
+      command: "{{ app_dir }}/backend/venv/bin/python init_db.py"
+      args:
+        chdir: "{{ app_dir }}/backend"
+      become_user: "{{ app_user }}"
+      when:
+        - backend_env_file.stat.exists
+        - pg_ready.rc == 0
+
+    - name: 6. Systemd-Dienst für FastAPI hinterlegen
       template:
-        src: ./templates/nginx.conf.j2  # Meine Nginx Konfigurationsvorlage
-        dest: /etc/nginx/sites-available/buecher_ausleihe
+        src: templates/ausleihe-backend.service.j2
+        dest: /etc/systemd/system/ausleihe-backend.service
+      notify: Systemd neu laden und Dienst starten
+
+    - name: 7a. Frontend-Abhängigkeiten installieren
+      command: npm ci
+      args:
+        chdir: "{{ app_dir }}/frontend"
+      become_user: "{{ app_user }}"
+
+    - name: 7b. Vue-Frontend für Produktion bauen
+      command: npm run build
+      args:
+        chdir: "{{ app_dir }}/frontend"
+      become_user: "{{ app_user }}"
+      notify: Nginx neu starten
+    
+    - name: 7c. Verzeichnis für SSL-Zertifikate erstellen
+      file:
+        path: /etc/nginx/ssl
+        state: directory
+        mode: '0700'
+
+    - name: 7d. Selbstsigniertes SSL-Zertifikat generieren
+      command: >
+        openssl req -x509 -nodes -days 365 -newkey rsa:2048
+        -keyout /etc/nginx/ssl/nginx.key
+        -out /etc/nginx/ssl/nginx.crt
+        -subj "/C=DE/ST=Berlin/L=Schule/O=BuecherAusleihe/CN=localhost"
+      args:
+        creates: /etc/nginx/ssl/nginx.crt
+        
+    - name: 8. Nginx-Konfiguration hinterlegen
+      template:
+        src: templates/ausleihe.conf.j2
+        dest: /etc/nginx/sites-available/ausleihe.conf
       notify: Nginx neu starten
 
-    - name: 9. Nginx Site aktivieren
+    - name: 9a. Nginx-Site aktivieren
       file:
-        src: /etc/nginx/sites-available/buecher_ausleihe
-        dest: /etc/nginx/sites-enabled/buecher_ausleihe
+        src: /etc/nginx/sites-available/ausleihe.conf
+        dest: /etc/nginx/sites-enabled/ausleihe.conf
         state: link
+      notify: Nginx neu starten
+
+    - name: 9b. Standard-Nginx-Site deaktivieren
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
       notify: Nginx neu starten
 
   handlers:
     - name: Systemd neu laden und Dienst starten
       systemd:
         daemon_reload: yes
-        name: buecherkiste
+        name: ausleihe-backend
         state: restarted
         enabled: yes
 
