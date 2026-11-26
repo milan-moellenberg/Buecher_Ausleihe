@@ -52,12 +52,6 @@
         virtualenv: "{{ app_dir }}/backend/venv"
       become_user: "{{ app_user }}"
 
-    - name: 5. Python-Abhängigkeiten installieren
-      pip:
-        requirements: "{{ app_dir }}/backend/requirements.txt"
-        virtualenv: "{{ app_dir }}/backend/venv"
-      become_user: "{{ app_user }}"
-
     - name: 5b. Prüfen, ob .env im Backend existiert
       stat:
         path: "{{ app_dir }}/backend/.env"

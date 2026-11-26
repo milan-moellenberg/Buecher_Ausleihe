@@ -126,3 +126,6 @@
     - hosts.ini
 - requirements verschlankt
 - checkliste für deployment erstellt
+- tastatur layout german:
+  - sudo dpkg-reconfigure keyboard-configuration
+  - sudo setupcon
