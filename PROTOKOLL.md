@@ -126,6 +126,9 @@
     - hosts.ini
 - requirements verschlankt
 - checkliste für deployment erstellt
-- tastatur layout german:
-  - sudo dpkg-reconfigure keyboard-configuration
-  - sudo setupcon
+- Hilfen für das arbeiten am ubuntu server:
+  - tastatur layout german: 
+    - sudo dpkg-reconfigure keyboard-configuration
+    - sudo setupcon
+  - ssh mein_benutzername@IP_DER_VM (von powershell aus z.B.)
+  - cat datei (inhalt im terminal ausgeben)

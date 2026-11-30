@@ -4,7 +4,7 @@
   become: true
 
   vars:
-    app_dir: "/opt/buecher_ausleihe"
+    app_dir: "/opt/Buecher_Ausleihe"
     app_user: "milan"
 
   tasks:
@@ -72,10 +72,16 @@
         - backend_env_file.stat.exists
         - pg_ready.rc == 0
 
-    - name: 6. Systemd-Dienst für FastAPI hinterlegen
+    - name: 6a. Systemd-Dienst für FastAPI hinterlegen
       template:
         src: templates/ausleihe-backend.service.j2
         dest: /etc/systemd/system/ausleihe-backend.service
+      notify: Systemd neu laden und Dienst starten
+    
+    - name: 6b. Backend-Dienst neu starten, falls .env vorhanden ist
+      command: /bin/true
+      changed_when: backend_env_file.stat.exists
+      when: backend_env_file.stat.exists
       notify: Systemd neu laden und Dienst starten
 
     - name: 7a. Frontend-Abhängigkeiten installieren
