@@ -42,13 +42,28 @@
         state: present
         update_cache: yes
 
-    - name: 2. Applikationsverzeichnis erstellen
+    - name: 2a. Applikationsverzeichnis erstellen
       file:
         path: "{{ app_dir }}"
         state: directory
         owner: "{{ app_user }}"
         group: "{{ app_user }}"
         mode: '0755'
+
+    - name: 2b. Besitzer des Applikationsverzeichnisses auf app_user setzen
+      file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ app_user }}"
+        group: "{{ app_user }}"
+        recurse: yes
+
+    - name: 2c. Repository als safe.directory für app_user freigeben
+      git_config:
+        name: safe.directory
+        value: "{{ app_dir }}"
+        scope: global
+      become_user: "{{ app_user }}"
 
     - name: 3. Git-Repository klonen oder aktualisieren
       git:
