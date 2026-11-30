@@ -7,6 +7,25 @@
     app_dir: "/opt/Buecher_Ausleihe"
     app_user: "milan"
 
+  pre_tasks:
+    - name: 0a. chrony für zuverlässige Zeitsynchronisation installieren
+      apt:
+        name:
+          - chrony
+          - virtualbox-guest-utils
+        state: present
+
+    - name: 0b. Sofortige Zeitsprünge nach Ruhezustand in chrony erlauben
+      lineinfile:
+        path: /etc/chrony/chrony.conf
+        regexp: '^makestep '
+        line: 'makestep 1 -1'
+      notify: Chrony neu starten
+
+    - name: 0c. Systemuhr sofort synchronisieren
+      command: chronyc -a makestep
+      changed_when: false
+
   tasks:
     - name: 1. System-Pakete installieren
       apt:
@@ -132,6 +151,11 @@
       notify: Nginx neu starten
 
   handlers:
+    - name: Chrony neu starten
+      service:
+        name: chrony
+        state: restarted
+        
     - name: Systemd neu laden und Dienst starten
       systemd:
         daemon_reload: yes
@@ -143,3 +167,5 @@
       service:
         name: nginx
         state: restarted
+
+    
