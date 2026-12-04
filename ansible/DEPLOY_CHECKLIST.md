@@ -15,6 +15,7 @@
 - [ ] Ansible installieren & Git-Repo klonen
   - [ ] `sudo apt update && sudo apt install -y ansible git`
   - [ ] `ansible --version`
+  - [ ] `sudo mkdir -p /opt/Buecher_Ausleihe && sudo chown milan:milan /opt/Buecher_Ausleihe`
   - [ ] `git clone https://github.com/milan-moellenberg/Buecher_Ausleihe.git /opt/Buecher_Ausleihe`
 - [ ] Erster Playbook-Lauf (installiert Pakete, Repo, venv, Frontend-Build, SSL, Systemd & Nginx)
   - [ ] `cd /opt/Buecher_Ausleihe/ansible`
