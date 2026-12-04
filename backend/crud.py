@@ -40,10 +40,10 @@ def get_user_by_short_name(db: Session, short_name: str):
     return db.query(models.User).filter(models.User.short_name == short_name).first()
 
 def get_all_users(db: Session):
-    return db.query(models.User).all()
+    return db.query(models.User).order_by(models.User.short_name.asc()).all()
 
 def get_active_lehrer(db: Session):
-    return db.query(models.User).filter(models.User.rolle != "Ehemalig").all()
+    return db.query(models.User).filter(models.User.rolle != "Ehemalig").order_by(models.User.short_name.asc()).all()
 
 
 
@@ -108,12 +108,17 @@ def update_kiste(db: Session, kiste_id: int, data: schemas.KisteUpdate):
 
 
 def get_all_kisten(db: Session):
-    return db.query(models.Kiste).all()
+    return db.query(models.Kiste).order_by(models.Kiste.titel.asc()).all()
 
+def get_kisten_for_regeneration(db: Session, kisten_ids: list[int] | None = None):
+    query = db.query(models.Kiste)
+    if kisten_ids:
+        query = query.filter(models.Kiste.id.in_(kisten_ids))
+    return query.order_by(models.Kiste.titel.asc()).all()
 
 # Crud operations for the Ausleihe model
 def get_all_ausleihen(db: Session):
-    return db.query(models.Ausleihe).all() 
+    return db.query(models.Ausleihe).order_by(models.Ausleihe.ausleih_datum.desc()).all()
 
 
 def ausleihen_kiste(db: Session, user_id: int, kiste_id: int):

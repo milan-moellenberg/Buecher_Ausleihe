@@ -105,13 +105,11 @@ def read_kiste(qr_code_id: str, db: Session = Depends(get_db)):
 
 @app.get("/kisten/{kiste_id}/qrcode", tags=["Kisten"])
 def get_or_create_kiste_qrcode(kiste_id: int, db: Session = Depends(get_db)):
-    kiste = db.query(models.Kiste).filter(models.Kiste.id == kiste_id).first()
+    kiste = crud.get_kiste(db, kiste_id)
     if not kiste or not kiste.qr_code_id:
         raise HTTPException(status_code=404, detail="Kiste oder QR-Code-ID nicht gefunden")
 
-    # Falls die Datei gelöscht wurde oder nie existierte: On-the-fly generieren!
     file_path = QR_CODE_DIR / f"{kiste.qr_code_id}.png"
-
     if not file_path.exists():
         generate_qr_code(data=kiste.qr_code_id)
 
@@ -168,26 +166,20 @@ def edit_kiste(kiste_id: int, kiste_data: schemas.KisteUpdate, password: str, db
 
 @app.post("/admin/kisten/regenerate-qrcodes", tags=["Admin"])
 def regenerate_qrcodes(
-    payload: schemas.RegenerateQRCodesPayload, 
-    password: str, 
+    payload: schemas.RegenerateQRCodesPayload,
+    password: str,
     db: Session = Depends(get_db)
 ):
     verify_admin_password(password)
-    
-    query = db.query(models.Kiste)
-    
-    # Falls gezielte IDs übergeben wurden, darauf filtern
-    if payload.kisten_ids:
-        query = query.filter(models.Kiste.id.in_(payload.kisten_ids))
-        
-    kisten = query.all()
+
+    kisten = crud.get_kisten_for_regeneration(db, payload.kisten_ids)
     generated_count = 0
-    
+
     for kiste in kisten:
         if kiste.qr_code_id:
             generate_qr_code(data=kiste.qr_code_id)
             generated_count += 1
-            
+
     return {
         "message": f"QR-Codes wurden für {generated_count} Kisten erfolgreich neu generiert.",
         "count": generated_count
@@ -204,7 +196,7 @@ def get_lehrer(db: Session = Depends(get_db)):
 @app.get("/admin/users", response_model=list[schemas.UserResponse], tags=["Admin"])
 def get_all_users(password: str, db: Session = Depends(get_db)):
     verify_admin_password(password)
-    return db.query(models.User).all()
+    return crud.get_all_users(db)
 
 @app.post("/lehrer", response_model=schemas.UserResponse, tags=["Lehrkräfte"])
 def create_user(user: schemas.UserCreate, password: str, db: Session = Depends(get_db)):

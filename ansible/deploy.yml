@@ -5,9 +5,17 @@
 
   vars:
     app_dir: "/opt/Buecher_Ausleihe"
-    app_user: "milan"
 
   pre_tasks:
+    - name: 00. Ziel-Benutzer automatisch bestimmen
+      set_fact:
+        app_user: >-
+          {{
+            (ansible_facts.env.SUDO_USER | default('', true))
+            if ((ansible_facts.env.SUDO_USER | default('', true)) not in ['', 'root'])
+            else ansible_user_id
+          }}
+
     - name: 0a. chrony für zuverlässige Zeitsynchronisation installieren
       apt:
         name:

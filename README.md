@@ -34,15 +34,15 @@ In Schulen werden Klassensätze von Büchern in physischen Kisten aufbewahrt. Di
 * **Framework:** FastAPI (REST-API)
 * **ORM & Datenbank:** SQLAlchemy mit PostgreSQL
 * **Validierung & Datenmodelle:** Pydantic
-* **Testing:** Pytest / Unittest (TDD-Ansatz)
+* **Testing:** Pytest  (TDD-Ansatz)
 
 ### **Frontend**
-* **Framework:** Single Page Application (Angular / React / Vue.js)
+* **Framework:** Single Page Application (Vue.js)
 * **UI-Bibliothek:** Component Library (z.B. Angular Material / Tailwind)
 
 ### **Infrastruktur & DevOps**
 * **Version Control:** Git & GitHub
-* **Server-Umgebung:** Linux (Ubuntu Server / Rocky Linux in VirtualBox)
+* **Server-Umgebung:** Linux (Ubuntu Server in VirtualBox)
 * **Webserver / Reverse Proxy:** Nginx
 * **Automation:** Ansible (Playbook-basiertes Deployment)
 

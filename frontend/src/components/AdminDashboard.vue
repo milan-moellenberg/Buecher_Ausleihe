@@ -60,7 +60,10 @@
             <DataTable 
               :value="kistenWithStatus" 
               v-model:selection="selectedKisten"
-              v-model:expandedRows="expandedRows" 
+              v-model:expandedRows="expandedRows"
+              v-model:filters="kistenFilters"
+              filterDisplay="menu"
+              :globalFilterFields="['titel', 'kategorie', 'qr_code_id', 'statusText']"
               dataKey="id" 
               responsiveLayout="scroll"
             >
@@ -68,11 +71,31 @@
 
               <Column expander style="width: 3rem"></Column>
 
-              
-              <Column field="titel" header="Titel" />
-              <Column field="kategorie" header="Kategorie" />
+              <Column field="titel" header="Titel" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(kistenWithStatus, 'titel')" 
+                    placeholder="Kisten wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
+              </Column>
 
-              <Column header="QR-Code">
+              <Column field="kategorie" header="Kategorie" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(kistenWithStatus, 'kategorie')" 
+                    placeholder="Kategorien wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
+              </Column>
+
+              <Column field="qr_code_id" header="QR-Code" sortable :showFilterMatchModes="false">
                 <template #body="slotProps">
                   <div class="qr-cell">
                     <a :href="api.getQrCodeUrl(slotProps.data.id)" target="_blank">
@@ -86,13 +109,30 @@
                     <code class="qr-id-subtext">{{ slotProps.data.qr_code_id }}</code>
                   </div>
                 </template>
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(kistenWithStatus, 'qr_code_id')" 
+                    placeholder="QR-IDs wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
 
-              <Column header="Status">
+              <Column field="statusText" header="Status" sortable :showFilterMatchModes="false">
                 <template #body="slotProps">
                   <Tag 
                     :severity="slotProps.data.statusSeverity" 
                     :value="slotProps.data.statusText" 
+                  />
+                </template>
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(kistenWithStatus, 'statusText')" 
+                    placeholder="Status wählen..." 
+                    class="filter-multiselect"
                   />
                 </template>
               </Column>
@@ -148,17 +188,55 @@
               <Button label="Neuen User anlegen" icon="pi pi-user-plus" severity="success" @click="openNewUser" />
             </div>
 
-            <DataTable :value="users" responsiveLayout="scroll">
-              <Column field="id" header="ID" />
-              <Column field="short_name" header="Kürzel / Name" />
-              <Column header="Rolle">
+            <DataTable 
+              :value="users" 
+              v-model:filters="usersFilters"
+              filterDisplay="menu"
+              sortField="short_name"
+              :sortOrder="1"
+              responsiveLayout="scroll"
+            >
+              <Column field="id" header="ID" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(users, 'id')" 
+                    placeholder="IDs wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
+              </Column>
+
+              <Column field="short_name" header="Kürzel / Name" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(users, 'short_name')" 
+                    placeholder="Name wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
+              </Column>
+
+              <Column field="rolle" header="Rolle" sortable :showFilterMatchModes="false">
                 <template #body="slotProps">
                   <Tag 
                     :severity="slotProps.data.rolle === 'Ehemalig' ? 'secondary' : 'primary'" 
                     :value="slotProps.data.rolle" 
                   />
                 </template>
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(users, 'rolle')" 
+                    placeholder="Rolle wählen..." 
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
+
               <Column header="Aktionen" style="width: 5rem">
                 <template #body="slotProps">
                   <Button 
@@ -176,33 +254,101 @@
           <!-- REITER 3: AUSLEIHHISTORIE -->
           <TabPanel value="2">
             <DataTable 
-              :value="ausleihen" 
+              :value="ausleihenAngereichert" 
+              v-model:filters="ausleihenFilters"
+              filterDisplay="menu"
               responsiveLayout="scroll" 
               :paginator="true" 
               :rows="10"
-              sortField="ausleih_datum" 
+              sortField="ausleih_datum_ts" 
               :sortOrder="-1"
             >
-              <Column field="id" header="ID" />
-              <Column header="Kiste">
-                <template #body="s">{{ getKistenTitel(s.data.kiste_id) }}</template>
+              <Column field="id" header="ID" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(ausleihenAngereichert, 'id')" 
+                    placeholder="IDs wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
-              <Column header="Ausleiher">
-                <template #body="s">{{ getLehrerName(s.data.ausleih_user_id) }}</template>
+
+              <Column field="kiste_titel" header="Kiste" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(ausleihenAngereichert, 'kiste_titel')" 
+                    placeholder="Kisten wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
-              <Column field="ausleih_datum" header="Ausleihdatum" sortable>
-                <template #body="s">{{ formatDatum(s.data.ausleih_datum) }}</template>
+
+              <Column field="ausleiher_name" header="Ausleiher" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(ausleihenAngereichert, 'ausleiher_name')" 
+                    placeholder="Ausleiher wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
-              <Column header="Status">
+
+              <Column field="ausleih_datum_label" sortField="ausleih_datum_ts" header="Ausleihdatum" sortable :showFilterMatchModes="false">
+                <template #body="s">{{ s.data.ausleih_datum_label }}</template>
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(ausleihenAngereichert, 'ausleih_datum_label')" 
+                    placeholder="Datum wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
+              </Column>
+
+              <Column field="status" header="Status" sortable :showFilterMatchModes="false">
                 <template #body="s">
                   <Tag :severity="s.data.status === 'ausgeliehen' ? 'warn' : 'secondary'" :value="s.data.status" />
                 </template>
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(ausleihenAngereichert, 'status')" 
+                    placeholder="Status wählen..." 
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
-              <Column header="Rückgabedatum">
-                <template #body="s">{{ formatDatum(s.data.rueckgabe_datum) }}</template>
+
+              <Column field="rueckgabe_datum_label" sortField="rueckgabe_datum_ts" header="Rückgabedatum" sortable :showFilterMatchModes="false">
+                <template #body="s">{{ s.data.rueckgabe_datum_label }}</template>
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(ausleihenAngereichert, 'rueckgabe_datum_label')" 
+                    placeholder="Datum wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
-              <Column header="Rückgeber">
-                <template #body="s">{{ getLehrerName(s.data.rueckgabe_user_id) }}</template>
+
+              <Column field="rueckgeber_name" header="Rückgeber" sortable :showFilterMatchModes="false">
+                <template #filter="{ filterModel }">
+                  <MultiSelect 
+                    v-model="filterModel.value" 
+                    :options="getFilterOptions(ausleihenAngereichert, 'rueckgeber_name')" 
+                    placeholder="Rückgeber wählen..." 
+                    filter
+                    class="filter-multiselect"
+                  />
+                </template>
               </Column>
             </DataTable>
           </TabPanel>
@@ -338,6 +484,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { FilterMatchMode } from '@primevue/core/api'
 import api from '../api.js'
 
 import Card from 'primevue/card'
@@ -346,6 +493,7 @@ import InputPassword from 'primevue/password'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
+import MultiSelect from 'primevue/multiselect'
 import Tabs from 'primevue/tabs'
 import TabList from 'primevue/tablist'
 import Tab from 'primevue/tab'
@@ -356,7 +504,7 @@ import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Dialog from 'primevue/dialog'
 
-// States
+// 1. Auth- & Basis-States
 const isLoggedIn = ref(false)
 const adminPasswordInput = ref('')
 const activeAdminPassword = ref('')
@@ -364,12 +512,13 @@ const activeAdminPassword = ref('')
 const kisten = ref([])
 const users = ref([])
 const ausleihen = ref([])
-const expandedRows = ref({}) // Für die Zeilen-Expansion in der Kisten-Tabelle
+const expandedRows = ref({})
 const selectedKisten = ref([])
-const printKistenList = ref([]) // Liste der Kisten für das Drucken
+const printKistenList = ref([])
 
 const rollenOptionen = ref(['Lehrkraft', 'Ehemalig'])
 
+// 2. Dialog-States
 const showNewKisteDialog = ref(false)
 const newKiste = ref({ qr_code_id: '', titel: '', kategorie: '', beschreibung: '' })
 
@@ -384,60 +533,73 @@ const showQrChangedPrintDialog = ref(false)
 const updatedKisteForPrint = ref(null)
 const isPrintingLoading = ref(false)
 
+// 3. Filter-States (Mehrfachauswahl pro Spalte)
+const kistenFilters = ref({
+  titel: { value: null, matchMode: FilterMatchMode.IN },
+  kategorie: { value: null, matchMode: FilterMatchMode.IN },
+  qr_code_id: { value: null, matchMode: FilterMatchMode.IN },
+  statusText: { value: null, matchMode: FilterMatchMode.IN }
+})
+
+const ausleihenFilters = ref({
+  id: { value: null, matchMode: FilterMatchMode.IN },
+  kiste_titel: { value: null, matchMode: FilterMatchMode.IN },
+  ausleiher_name: { value: null, matchMode: FilterMatchMode.IN },
+  ausleih_datum_label: { value: null, matchMode: FilterMatchMode.IN },
+  status: { value: null, matchMode: FilterMatchMode.IN },
+  rueckgabe_datum_label: { value: null, matchMode: FilterMatchMode.IN },
+  rueckgeber_name: { value: null, matchMode: FilterMatchMode.IN }
+})
+
+const usersFilters = ref({
+  id: { value: null, matchMode: FilterMatchMode.IN },
+  short_name: { value: null, matchMode: FilterMatchMode.IN },
+  rolle: { value: null, matchMode: FilterMatchMode.IN }
+})
+
 const emit = defineEmits(['data-updated', 'login-changed'])
 
-async function login() {
-  if (!adminPasswordInput.value) return
-  try {
-    const res = await api.getHistory(adminPasswordInput.value)
-    ausleihen.value = res.data
-    activeAdminPassword.value = adminPasswordInput.value
-    isLoggedIn.value = true
-    adminPasswordInput.value = ''
-    
-    emit('login-changed', true)
-
-    await refreshData()
-  } catch (err) {
-    alert('Falsches Admin-Passwort oder Authentifizierungsfehler!')
-  }
+// 4. Hilfsfunktionen (vor computed-Werten definiert, damit keine Initialisierungsfehler entstehen)
+function getLehrerName(userId) {
+  if (!userId) return '-'
+  const u = users.value.find(x => x.id === userId)
+  return u ? u.short_name : `ID #${userId}`
 }
 
-function logout() {
-  isLoggedIn.value = false
-  activeAdminPassword.value = ''
-  
-  emit('login-changed', false)
+function getKistenTitel(kisteId) {
+  const k = kisten.value.find(x => x.id === kisteId)
+  return k ? k.titel : `Kiste #${kisteId}`
 }
 
-async function refreshData(keepSelection = false) {
-  try {
-    const [resK, resU, resA] = await Promise.all([
-      api.getKisten(),
-      api.getLehrer(),
-      api.getHistory(activeAdminPassword.value)
-    ])
-    
-    if (keepSelection) {
-      const selectedIds = selectedKisten.value.map(k => k.id)
-      kisten.value = resK.data
-      selectedKisten.value = kisten.value.filter(k => selectedIds.includes(k.id))
-    } else {
-      kisten.value = resK.data
-      selectedKisten.value = []
-    }
-    
-    users.value = resU.data
-    ausleihen.value = resA.data
-  } catch (err) {
-    console.error('Fehler beim Aktualisieren der Admin-Daten:', err)
-  }
+function formatDatum(iso) {
+  if (!iso) return '-'
+  return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+function getKistenHistorie(kisteId) {
+  if (!kisteId || !ausleihen.value) return []
+  return ausleihen.value.filter(a => Number(a.kiste_id) === Number(kisteId))
+}
+
+function getFilterOptions(list, fieldName) {
+  const values = list
+    .map(item => item[fieldName])
+    .filter(v => v !== undefined && v !== null && v !== '')
+  return [...new Set(values)].sort((a, b) =>
+    String(a).localeCompare(String(b), 'de', { sensitivity: 'base' })
+  )
+}
+
+function handleImageError(event) {
+  event.target.onerror = null
+  event.target.src = 'https://via.placeholder.com/40?text=QR+Error'
+}
+
+// 5. Computed-Werte (aufbereitete Listen für Sortierung & Filterung)
 const kistenWithStatus = computed(() => {
   const mapped = kisten.value.map(k => {
     const activeLoan = ausleihen.value.find(a => a.kiste_id === k.id && a.status === 'ausgeliehen')
-    
+
     let statusText = 'Verfügbar'
     let statusSeverity = 'success'
     let statusPriority = 1
@@ -454,6 +616,7 @@ const kistenWithStatus = computed(() => {
 
     return {
       ...k,
+      kategorie: k.kategorie || 'Keine',
       isAusgeliehen: !!activeLoan,
       statusText,
       statusSeverity,
@@ -461,17 +624,70 @@ const kistenWithStatus = computed(() => {
     }
   })
 
-  // Sortierung: 1. Verfügbar -> 2. Ausgeliehen -> 3. Inaktiv (ganz am Ende)
   return mapped.sort((a, b) => a.statusPriority - b.statusPriority)
 })
 
-function getKistenHistorie(kisteId) {
-  if (!kisteId || !ausleihen.value) return []
-  return ausleihen.value.filter(a => Number(a.kiste_id) === Number(kisteId))
+const ausleihenAngereichert = computed(() => {
+  return ausleihen.value.map(a => ({
+    ...a,
+    kiste_titel: getKistenTitel(a.kiste_id),
+    ausleiher_name: getLehrerName(a.ausleih_user_id),
+    ausleih_datum_ts: a.ausleih_datum ? new Date(a.ausleih_datum).getTime() : 0,
+    ausleih_datum_label: formatDatum(a.ausleih_datum),
+    rueckgabe_datum_ts: a.rueckgabe_datum ? new Date(a.rueckgabe_datum).getTime() : 0,
+    rueckgabe_datum_label: formatDatum(a.rueckgabe_datum),
+    rueckgeber_name: getLehrerName(a.rueckgabe_user_id)
+  }))
+})
+
+// 6. Auth & Datenladen
+async function login() {
+  if (!adminPasswordInput.value) return
+  try {
+    const res = await api.getHistory(adminPasswordInput.value)
+    ausleihen.value = res.data
+    activeAdminPassword.value = adminPasswordInput.value
+    isLoggedIn.value = true
+    adminPasswordInput.value = ''
+
+    emit('login-changed', true)
+    await refreshData()
+  } catch (err) {
+    alert('Falsches Admin-Passwort oder Authentifizierungsfehler!')
+  }
 }
 
+function logout() {
+  isLoggedIn.value = false
+  activeAdminPassword.value = ''
+  emit('login-changed', false)
+}
 
-// DRUCKEN-LOGIK: Regeneriert automatisch alle QR-Codes der Auswahl, bevor das Druckfenster geöffnet wird
+async function refreshData(keepSelection = false) {
+  try {
+    const [resK, resU, resA] = await Promise.all([
+      api.getKisten(),
+      api.getAllUsers(activeAdminPassword.value),
+      api.getHistory(activeAdminPassword.value)
+    ])
+
+    if (keepSelection) {
+      const selectedIds = selectedKisten.value.map(k => k.id)
+      kisten.value = resK.data
+      selectedKisten.value = kisten.value.filter(k => selectedIds.includes(k.id))
+    } else {
+      kisten.value = resK.data
+      selectedKisten.value = []
+    }
+
+    users.value = resU.data
+    ausleihen.value = resA.data
+  } catch (err) {
+    console.error('Fehler beim Aktualisieren der Admin-Daten:', err)
+  }
+}
+
+// 7. Druck-Logik & QR-ID-Generator
 async function handlePrintAction() {
   if (selectedKisten.value.length === 0) return
 
@@ -480,9 +696,9 @@ async function handlePrintAction() {
     const kistenIds = selectedKisten.value.map(k => k.id)
     await api.regenerateQRCodes(activeAdminPassword.value, kistenIds)
     await refreshData(true)
-    
+
     printKistenList.value = [...selectedKisten.value]
-    
+
     setTimeout(() => {
       window.print()
     }, 300)
@@ -494,26 +710,23 @@ async function handlePrintAction() {
 }
 
 function printSingleKiste() {
-  // 1. Dialog erst schließen
   showQrChangedPrintDialog.value = false
 
   if (updatedKisteForPrint.value) {
     printKistenList.value = [updatedKisteForPrint.value]
-    
-    // 2. Warten, bis Vue das DOM aktualisiert und den Dialog entfernt hat
+
     setTimeout(() => {
       window.print()
     }, 150)
   }
 }
 
-// RANDOM-ID GENERATOR
 function generateRandomQrId() {
   const randomHex = Math.random().toString(16).substring(2, 10).toUpperCase()
   editKisteData.value.qr_code_id = `KISTE-${randomHex}`
 }
 
-// --- KISTEN HANDLER ---
+// 8. Kisten-Handler
 async function createKiste() {
   if (!newKiste.value.titel) {
     alert('Bitte einen Titel angeben!')
@@ -523,7 +736,7 @@ async function createKiste() {
     await api.createKiste(newKiste.value, activeAdminPassword.value)
     alert('Kiste erfolgreich erstellt, QR-Code wurde generiert!')
     showNewKisteDialog.value = false
-    newKiste.value = { titel: '', kategorie: '', beschreibung: '' }
+    newKiste.value = { qr_code_id: '', titel: '', kategorie: '', beschreibung: '' }
     await refreshData()
     emit('data-updated')
   } catch (err) {
@@ -556,7 +769,7 @@ async function saveKisteEdit() {
 
     const isQrChanged = editKisteData.value.qr_code_id !== editKisteData.value.original_qr_code_id
     const updated = await api.updateKiste(editKisteData.value.id, payload, activeAdminPassword.value)
-    
+
     showEditKisteDialog.value = false
     await refreshData()
     emit('data-updated')
@@ -570,7 +783,7 @@ async function saveKisteEdit() {
   }
 }
 
-// --- USER HANDLER ---
+// 9. User-Handler
 function openNewUser() {
   isEditingUser.value = false
   userFormData.value = { id: null, short_name: '', rolle: 'Lehrkraft' }
@@ -603,35 +816,12 @@ async function saveUser() {
     alert('Fehler beim Speichern des Users: ' + (err.response?.data?.detail || err.message))
   }
 }
-
-function getLehrerName(userId) {
-  if (!userId) return '-'
-  const u = users.value.find(x => x.id === userId)
-  return u ? u.short_name : `ID #${userId}`
-}
-
-function getKistenTitel(kisteId) {
-  const k = kisten.value.find(x => x.id === kisteId)
-  return k ? k.titel : `Kiste #${kisteId}`
-}
-
-function formatDatum(iso) {
-  if (!iso) return '-'
-  return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
-}
-
-function handleImageError(event) {
-  event.target.onerror = null;
-  event.target.src = 'https://via.placeholder.com/40?text=QR+Error';
-}
-
-
 </script>
 
 <style scoped>
 .admin-container {
   max-width: 600px;
-  width: 100%;  /*eventuell 95%  */
+  width: 100%;
   margin: 0 auto;
   padding: 1rem;
   box-sizing: border-box;
@@ -659,6 +849,11 @@ function handleImageError(event) {
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+.filter-multiselect {
+  min-width: 14rem;
+  max-width: 18rem;
 }
 
 .qr-cell {
@@ -693,7 +888,6 @@ function handleImageError(event) {
 .expansion-box :deep(.p-datatable) {
   background: transparent;
 }
-
 
 .dialog-form {
   display: flex;
@@ -750,7 +944,6 @@ function handleImageError(event) {
 
 /* DRUCK-LAYOUT */
 @media print {
-  /* Blendet alle UI-Elemente, Hauptkomponenten und globalen Dialog-Overlays aus */
   .no-print,
   .p-dialog-mask,
   .p-dialog,

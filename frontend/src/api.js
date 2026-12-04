@@ -56,5 +56,8 @@ export default {
   // --- Admin ---
   getHistory(adminPassword) {
     return api.get(`/admin/ausleihe?admin_password=${encodeURIComponent(adminPassword)}`)
+  },
+  getAllUsers(adminPassword) {
+    return api.get(`/admin/users?password=${encodeURIComponent(adminPassword)}`)
   }
 }

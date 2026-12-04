@@ -15,7 +15,8 @@
 - [ ] Ansible installieren & Git-Repo klonen
   - [ ] `sudo apt update && sudo apt install -y ansible git`
   - [ ] `ansible --version`
-  - [ ] `sudo mkdir -p /opt/Buecher_Ausleihe && sudo chown milan:milan /opt/Buecher_Ausleihe`
+  - [ ] Verification: whoami (vor sudo) bzw. echo $SUDO_USER (mit sudo) stimmt mit dem erwarteten Nutzer überein.
+  - [ ] `sudo mkdir -p /opt/Buecher_Ausleihe && sudo chown $USER:$USER /opt/Buecher_Ausleihe`
   - [ ] `git clone https://github.com/milan-moellenberg/Buecher_Ausleihe.git /opt/Buecher_Ausleihe`
 - [ ] Erster Playbook-Lauf (installiert Pakete, Repo, venv, Frontend-Build, SSL, Systemd & Nginx)
   - [ ] `cd /opt/Buecher_Ausleihe/ansible`
@@ -23,12 +24,12 @@
   - [ ] `sudo ansible-playbook -i hosts.ini deploy.yml`
 - [ ] Datenbank/Benutzer einmalig manuell anlegen (DB-Name, User & Passwort passend zur `.env`)
   - [ ] `sudo -u postgres psql`
-  - [ ] `CREATE USER ausleihe_user WITH PASSWORD 'mein_sicheres_passwort';`
+  - [ ] `CREATE USER ausleihe_user WITH PASSWORD 'hier_db_passwort_eintragen';`
   - [ ] `CREATE DATABASE ausleihe_db OWNER ausleihe_user;`
   - [ ] `\q`
 - [ ] `.env`-Datei im Backend anlegen & absichern
   - [ ] Datei `/opt/Buecher_Ausleihe/backend/.env` erstellen: `cp .env.example .env`
-  - [ ] ANPASSEN!
+  - [ ] .env ANPASSEN!
   - [ ] `chmod 600 .env`
   - [ ] Verification: `ls -la /opt/Buecher_Ausleihe/backend/.env` zeigt `-rw-------` und `psql -U ausleihe_user -d ausleihe_db -h localhost` funktioniert
 - [ ] Datenbanktabellen initialisieren (Nur als Fallback, sollte über Playbook erledigt worden sein)
