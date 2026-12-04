@@ -78,6 +78,7 @@
                     :options="getFilterOptions(kistenWithStatus, 'titel')" 
                     placeholder="Kisten wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -90,6 +91,7 @@
                     :options="getFilterOptions(kistenWithStatus, 'kategorie')" 
                     placeholder="Kategorien wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -115,6 +117,7 @@
                     :options="getFilterOptions(kistenWithStatus, 'qr_code_id')" 
                     placeholder="QR-IDs wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -132,6 +135,7 @@
                     v-model="filterModel.value" 
                     :options="getFilterOptions(kistenWithStatus, 'statusText')" 
                     placeholder="Status wählen..." 
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -203,6 +207,7 @@
                     :options="getFilterOptions(users, 'id')" 
                     placeholder="IDs wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -215,6 +220,7 @@
                     :options="getFilterOptions(users, 'short_name')" 
                     placeholder="Name wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -232,6 +238,7 @@
                     v-model="filterModel.value" 
                     :options="getFilterOptions(users, 'rolle')" 
                     placeholder="Rolle wählen..." 
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -270,6 +277,7 @@
                     :options="getFilterOptions(ausleihenAngereichert, 'id')" 
                     placeholder="IDs wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -282,6 +290,7 @@
                     :options="getFilterOptions(ausleihenAngereichert, 'kiste_titel')" 
                     placeholder="Kisten wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -294,6 +303,7 @@
                     :options="getFilterOptions(ausleihenAngereichert, 'ausleiher_name')" 
                     placeholder="Ausleiher wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -307,6 +317,7 @@
                     :options="getFilterOptions(ausleihenAngereichert, 'ausleih_datum_label')" 
                     placeholder="Datum wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -321,6 +332,7 @@
                     v-model="filterModel.value" 
                     :options="getFilterOptions(ausleihenAngereichert, 'status')" 
                     placeholder="Status wählen..." 
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -334,6 +346,7 @@
                     :options="getFilterOptions(ausleihenAngereichert, 'rueckgabe_datum_label')" 
                     placeholder="Datum wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
@@ -346,6 +359,7 @@
                     :options="getFilterOptions(ausleihenAngereichert, 'rueckgeber_name')" 
                     placeholder="Rückgeber wählen..." 
                     filter
+                    appendTo="self"
                     class="filter-multiselect"
                   />
                 </template>
