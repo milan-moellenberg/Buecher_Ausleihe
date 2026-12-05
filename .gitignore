@@ -1,18 +1,50 @@
 # Python / Virtual Environment
 venv/
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.log
 
-# Node.js
+# Generierte Backend-Dateien (QR-Codes / Static)
+backend/static/qrcodes/*.png
+!backend/static/qrcodes/.gitkeep
+
+# Node.js / Frontend
 node_modules/
 dist/
+dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Umgebungsvariablen & Passwörter
+# Umgebungsvariablen, Secrets & Zertifikate
 .env
+.env.*
+!.env.example
 SENSIBEL.txt
+*.pem
+*.key
+*.crt
 
 # Datenbanken lokal
 *.db
+*.sqlite3
 
+# Projektnotizen / lokale Arbeitsdateien
 Ausleihe_roadmap.txt
 PROTOKOLL.md
+
+# Editor & Betriebssystem
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.sw?
+.DS_Store
+Thumbs.db

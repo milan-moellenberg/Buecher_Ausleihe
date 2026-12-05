@@ -15,8 +15,8 @@
 - [ ] Ansible installieren & Git-Repo klonen
   - [ ] `sudo apt update && sudo apt install -y ansible git`
   - [ ] `ansible --version`
-  - [ ] Verification: whoami (vor sudo) bzw. echo $SUDO_USER (mit sudo) stimmt mit dem erwarteten Nutzer überein.
-  - [ ] `sudo mkdir -p /opt/Buecher_Ausleihe && sudo chown $USER:$USER /opt/Buecher_Ausleihe`
+  - [ ] Welcher benutzername?: whoami (vor sudo) bzw. echo $SUDO_USER (mit sudo)
+  - [ ] `sudo mkdir -p /opt/Buecher_Ausleihe && sudo chown mein_benutzername:mein_benutzername /opt/Buecher_Ausleihe`
   - [ ] `git clone https://github.com/milan-moellenberg/Buecher_Ausleihe.git /opt/Buecher_Ausleihe`
 - [ ] Erster Playbook-Lauf (installiert Pakete, Repo, venv, Frontend-Build, SSL, Systemd & Nginx)
   - [ ] `cd /opt/Buecher_Ausleihe/ansible`
