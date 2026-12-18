@@ -18,9 +18,7 @@
 
     - name: 0a. chrony für zuverlässige Zeitsynchronisation installieren
       apt:
-        name:
-          - chrony
-          - virtualbox-guest-utils
+        name: chrony
         state: present
 
     - name: 0b. Sofortige Zeitsprünge nach Ruhezustand in chrony erlauben
@@ -33,6 +31,14 @@
     - name: 0c. Systemuhr sofort synchronisieren
       command: chronyc -a makestep
       changed_when: false
+
+    - name: 0d. VirtualBox Guest Utils nur bei VirtualBox-Gast installieren
+      apt:
+        name: virtualbox-guest-utils
+        state: present
+      when:
+        - ansible_facts.virtualization_role | default('') == 'guest'
+        - ansible_facts.virtualization_type | default('') == 'virtualbox'
 
   tasks:
     - name: 1. System-Pakete installieren

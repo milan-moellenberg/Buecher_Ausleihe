@@ -46,6 +46,26 @@
                 @change="onKisteSelect"
               />
             </div>
+
+            <!-- Handscanner / Direkte QR-ID-Eingabe -->
+            <div class="manual-select">
+              <label for="scanner-input">Oder mit Handscanner auswählen / QR-ID eingeben:</label>
+              <div class="scanner-input-row">
+                <InputText
+                  id="scanner-input"
+                  v-model="scannerEingabe"
+                  placeholder="QR-ID scannen oder eingeben..."
+                  class="full-width"
+                  @keyup.enter="onScannerEnter"
+                />
+                <Button
+                  label="Laden"
+                  icon="pi pi-search"
+                  @click="onScannerEnter"
+                />
+              </div>
+            </div>
+
           </template>
         </Card>
 
@@ -174,7 +194,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { Html5Qrcode } from 'html5-qrcode'
 import api from './api.js'
 
@@ -189,6 +209,7 @@ import Tag from 'primevue/tag'
 import Divider from 'primevue/divider'
 import Dialog from 'primevue/dialog'
 import InputPassword from 'primevue/password'
+import InputText from 'primevue/inputtext'
 
 // State für Ansichten-Umschaltung
 const showAdmin = ref(false)
@@ -203,6 +224,7 @@ const aktuelleAusleihe = ref(null)
 // Scanner State
 const scannerAktiv = ref(false)
 let html5QrCode = null
+const scannerEingabe = ref('') // Für Handscanner / manuelle QR-ID-Eingabe
 
 // Formular & Dialog States
 const showAusleihenDialog = ref(false)
@@ -219,6 +241,7 @@ const aktiveKisten = computed(() => {
 // Initialisierung beim Laden der Seite
 onMounted(async () => {
   await ladeBasisDaten()
+  window.addEventListener('keydown', handleGlobalKeydown)
 })
 
 async function ladeBasisDaten() {
@@ -322,6 +345,16 @@ function stoppeScanner() {
   }
 }
 
+// Handscanner / Direkte QR-ID-Eingabe
+function onScannerEnter() {
+  const code = scannerEingabe.value.trim()
+  if (!code) return
+
+  ausgewaehlteKisteQr.value = code
+  waehleKisteAus(code)
+  scannerEingabe.value = '' // Feld direkt für den nächsten Scan leeren
+}
+
 // Ausleih-Logik
 async function fuerAusleiheAbschicken(force = false) {
   if (!ausleihUserId.value || !schulPasswort.value) {
@@ -388,6 +421,71 @@ function formatDatum(isoString) {
   return new Date(isoString).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+
+// --- Globaler Handscanner-Listener (nur im Ausleih-Bereich aktiv) ---
+let scanBuffer = ''
+let lastKeyTime = 0
+const SCAN_MAX_DELAY_MS = 120 // Max. Abstand zwischen zwei Scanner-Zeichen
+
+function isTypingInField(target) {
+  if (!target) return false
+  const tag = target.tagName?.toLowerCase()
+  return (
+    tag === 'input' ||
+    tag === 'textarea' ||
+    tag === 'select' ||
+    target.isContentEditable ||
+    Boolean(target.closest('.p-inputtext, .p-password, .p-select'))
+  )
+}
+
+function isAnyDialogOpen() {
+  return (
+    showAusleihenDialog.value ||
+    showRueckgabeDialog.value ||
+    showForceDialog.value
+  )
+}
+
+function handleGlobalKeydown(event) {
+  // Nur im regulären Ausleih-Bereich und bei geschlossenen Dialogen aktiv
+  if (showAdmin.value || isAnyDialogOpen()) return
+
+  // Nicht dazwischenfunken, wenn der Nutzer bewusst in ein Eingabefeld klickt/tippt
+  if (isTypingInField(event.target)) return
+
+  // Modifikatortasten ignorieren
+  if (event.ctrlKey || event.altKey || event.metaKey) return
+
+  const now = Date.now()
+  if (now - lastKeyTime > SCAN_MAX_DELAY_MS) {
+    scanBuffer = ''
+  }
+  lastKeyTime = now
+
+  if (event.key === 'Enter') {
+    const code = scanBuffer.trim()
+    scanBuffer = ''
+    if (code.length >= 2) {
+      event.preventDefault()
+      ausgewaehlteKisteQr.value = code
+      waehleKisteAus(code)
+    }
+    return
+  }
+
+  // Nur einzelne druckbare Zeichen in den Puffer aufnehmen
+  if (event.key.length === 1) {
+    scanBuffer += event.key
+  }
+}
+
+
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown)
+  stoppeScanner()
+})
 
 
 
@@ -489,4 +587,11 @@ function formatDatum(isoString) {
   width: 90vw;
   max-width: 450px;
 }
+
+.scanner-input-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 </style>
